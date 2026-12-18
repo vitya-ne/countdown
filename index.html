@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10152a">
+    <title>Обратный отсчёт</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+            background: #10152a;
+            color: #f5f6fc;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        [hidden] {
+            display: none !important;
+        }
+        body {
+            margin: 0;
+            min-height: 100svh;
+            background: radial-gradient(ellipse at 50% 38%, #26315c 0%, #141b36 48%, #0d1122 100%);
+        }
+        main {
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(2rem, 7vh, 5rem);
+            padding: 32px 20px;
+        }
+        .setup {
+            width: min(100%, 510px);
+            text-align: center;
+        }
+        .heading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: 650;
+            letter-spacing: -.03em;
+        }
+        .edit-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px;
+            border: 1px solid #556184;
+            border-radius: 11px;
+            background: #1b2545;
+            color: white;
+        }
+        .edit-button svg {
+            width: 19px;
+            height: 19px;
+        }
+        .hint {
+            color: #aeb9d8;
+            font-size: .95rem;
+            margin: 0 0 24px;
+        }
+        form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        #eventInput, #zoneInput {
+            flex: 1 1 100%;
+            max-width: none;
+        }
+        #zoneInput {
+            padding: 14px 16px;
+            border: 1px solid #556184;
+            border-radius: 12px;
+            background: #1b2545;
+            color: #fff;
+            font: inherit;
+            min-width: 0;
+        }
+        #dateInput {
+            flex: 2 1 170px;
+        }
+        #timeInput {
+            flex: 1 1 110px;
+            max-width: 150px;
+            min-width: 100px;
+            color-scheme: dark;
+        }
+        input {
+            min-width: 0;
+            flex: 1 1 190px;
+            max-width: 290px;
+            padding: 14px 16px;
+            border: 1px solid #556184;
+            border-radius: 12px;
+            background: #1b2545;
+            color: white;
+            font: inherit;
+            font-variant-numeric: tabular-nums;
+            outline-offset: 3px;
+        }
+        input::placeholder {
+            color: #acb7d0;
+        }
+        input:focus {
+            outline: 2px solid #8bb5ff;
+        }
+        button {
+            border: 0;
+            border-radius: 12px;
+            padding: 14px 21px;
+            background: #8eadff;
+            color: #111b3b;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            }
+        button:hover {
+            background: #b5c9ff;
+        }
+        button:focus-visible {
+            outline: 3px solid white;
+            outline-offset: 3px;
+        }
+        .error {
+            min-height: 1.5em;
+            margin: 10px 0 0;
+            color: #ffaaa9;
+            font-size: .9rem;
+        }
+        .countdown {
+            width: 100%;
+            text-align: center;
+        }
+        .event-name {
+            margin: 0 0 16px;
+            font-size: clamp(1.4rem, 3vw, 2.5rem);
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .event-name[hidden] {
+            display: none;
+        }
+        .caption {
+            margin: 0 0 14px;
+            color: #b3bfdb;
+            font-size: clamp(.85rem, 2vw, 1.05rem);
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+        .seconds {
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: clamp(4rem, 15vw, 11rem);
+            font-weight: 750;
+            line-height: 1.12;
+            letter-spacing: -.07em;
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
+            transition: color .2s ease;
+        }
+        .seconds.white {
+            color: #fff;
+        }
+        .seconds.yellow {
+            color: #ffe16c;
+        }
+        .seconds.red {
+            color: #ff636e;
+        }
+        .seconds.empty {
+            color: #7a88ac;
+        }
+        .target {
+            margin: 16px 0 0;
+            color: #b3bfdb;
+            font-size: .95rem;
+        }
+        @media (max-width: 390px) {
+            form {
+                flex-direction: column;
+            }
+            input, button, #dateInput, #timeInput {
+                width: 100%;
+                max-width: none;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .seconds {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="setup" aria-labelledby="title">
+            <div class="heading">
+                <h1 id="title">Обратный отсчёт</h1>
+                <button id="editButton" class="edit-button" type="button" title="Редактировать событие" aria-label="Редактировать событие" aria-controls="editor" aria-expanded="false" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+                </button>
+            </div>
+            <div id="editor">
+                <p class="hint">Выберите дату, время и часовой пояс события.</p>
+                <form id="dateForm" novalidate>
+                    <input id="eventInput" type="text" maxlength="100" placeholder="Название события (необязательно)" aria-label="Название ожидаемого события">
+                    <input id="dateInput" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="дд.мм.гггг" aria-label="Дата в формате дд.мм.гггг" aria-describedby="error">
+                    <input id="timeInput" type="time" value="00:00" step="60" aria-label="Время в формате чч:мм" aria-describedby="error">
+                    <select id="zoneInput" aria-label="Часовой пояс события" aria-describedby="error"></select>
+                    <button type="submit">Начать</button>
+                </form>
+                <p class="error" id="error" role="alert"></p>
+            </div>
+        </section>
+        <section class="countdown" aria-label="Оставшееся время">
+            <h2 class="event-name" id="eventName" hidden></h2>
+            <p class="caption" id="caption">Осталось секунд</p>
+            <div class="seconds empty" id="seconds" role="timer" aria-live="off">—</div>
+            <p class="target" id="target">Введите будущие дату и время, чтобы запустить таймер</p>
+        </section>
+    </main>
+    <script>
+    (() => {
+        'use strict';
+        const $ = (id) => document.getElementById(id);
+        const form = $('dateForm');
+        const editor = $('editor');
+        const editButton = $('editButton');
+        const dateInput = $('dateInput');
+        const timeInput = $('timeInput');
+        const zoneInput = $('zoneInput');
+        const eventInput = $('eventInput');
+        const eventName = $('eventName');
+        const error = $('error');
+        const number = $('seconds');
+        const targetLabel = $('target');
+        const caption = $('caption');
+        let targetTime = null;
+        let intervalId = null;
+
+        const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        const fallback = ['UTC', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Moscow', 'Europe/Kiev', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Bangkok', 'Asia/Kuala_Lumpur', 'Asia/Singapore', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Sydney', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles'];
+
+        const zones = [
+            ...new Set([
+                'UTC', localZone, ...fallback,
+                ...(typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [])
+            ])
+        ].filter(zone => {
+            try {
+                new Intl.DateTimeFormat('en', {timeZone: zone});
+                return true;
+            } catch {
+                return false;
+            }
+        }).sort((a, b) => a.localeCompare(b, 'en'));
+
+        for (const zone of zones) {
+            const option = document.createElement('option');
+            option.value = zone;
+            option.textContent = zone.replaceAll('_', ' ') + (zone === localZone ? ' (ваш)' : '');
+            zoneInput.append(option);
+        }
+        zoneInput.value = zones.includes(localZone) ? localZone : 'UTC';
+
+        function setEditMode(editing) {
+            editor.hidden = !editing;
+            editButton.hidden = editing;
+            editButton.setAttribute('aria-expanded', String(editing));
+            }
+            editButton.addEventListener('click', () => {
+            setEditMode(true);
+            eventInput.focus();
+        });
+
+        function stopTicker() {
+            if (intervalId !== null) clearInterval(intervalId);
+            intervalId = null;
+        }
+
+        function reset(message) {
+            stopTicker();
+            targetTime = null;
+            eventName.textContent = '';
+            eventName.hidden = true;
+            number.textContent = '—';
+            number.className = 'seconds empty';
+            caption.textContent = 'Осталось секунд';
+            targetLabel.textContent = 'Введите будущие дату, время и часовой пояс, чтобы запустить таймер';
+            error.textContent = message;
+            setEditMode(true);
+        }
+
+        function parseWallTime(dateValue, timeValue) {
+            const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(dateValue.trim());
+            if (!match || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeValue)) return null;
+            const day = +match[1], month = +match[2], year = +match[3];
+            const [hour, minute] = timeValue.split(':').map(Number);
+
+            if (year < 100 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+            const naive = new Date(0);
+            naive.setUTCFullYear(year, month - 1, day);
+            naive.setUTCHours(hour, minute, 0, 0);
+            if (naive.getUTCFullYear() !== year || naive.getUTCMonth() !== month - 1 || naive.getUTCDate() !== day) return null;
+            return {year, month, day, hour, minute, naiveUTC: naive.getTime()};
+        }
+
+        // Create exact instants with Intl, including daylight-saving time transitions.
+        function getParts(timestamp, zone) {
+            const formatter = new Intl.DateTimeFormat('en-GB-u-ca-gregory-nu-latn', {
+              timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            return Object.fromEntries(formatter.formatToParts(new Date(timestamp))
+              .filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]));
+        }
+
+        function zonedTimestamp(wall, zone) {
+            // Different offset samples cover changes at the event, including DST changes.
+            const offsets = new Set();
+            for (const distance of [-172800000, -86400000, 0, 86400000, 172800000]) {
+              const sample = wall.naiveUTC + distance;
+              const p = getParts(sample, zone);
+              const shownAsUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+              offsets.add(shownAsUTC - sample);
+            }
+            const matches = [];
+            for (const offset of offsets) {
+              const candidate = wall.naiveUTC - offset;
+              const p = getParts(candidate, zone);
+              if (p.year === wall.year && p.month === wall.month && p.day === wall.day && p.hour === wall.hour && p.minute === wall.minute && p.second === 0) matches.push(candidate);
+            }
+            return [...new Set(matches)].sort((a, b) => a - b);
+        }
+
+        function tick() {
+            if (targetTime === null) return;
+            const remaining = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
+            number.textContent = remaining.toLocaleString('ru-RU');
+            number.className = 'seconds ' + (remaining <= 86400 ? 'red' : remaining <= 172800 ? 'yellow' : 'white');
+            caption.textContent = remaining === 0 ? 'Отсчёт завершён' : 'Осталось секунд';
+            if (remaining === 0) stopTicker();
+        }
+
+        function start(dateValue, timeValue, titleValue, zoneValue, updateUrl) {
+            const wall = parseWallTime(dateValue, timeValue);
+            if (!wall) {
+                reset('Введите корректные дату (дд.мм.гггг) и время (чч:мм).');
+                return;
+            }
+            if (!zones.includes(zoneValue)) {
+                reset('Неизвестный или неподдерживаемый часовой пояс.');
+                return;
+            }
+            const matches = zonedTimestamp(wall, zoneValue);
+            if (matches.length === 0) {
+                reset('Такого местного времени в часовом поясе нет (переход на летнее время). Выберите другое время.');
+                return;
+            }
+            if (matches.length > 1) {
+                reset('Это местное время повторяется при переводе часов. Выберите другое время, чтобы избежать неоднозначности.');
+                return;
+            }
+            const timestamp = matches[0];
+            if (timestamp <= Date.now()) {
+                reset('Дата и время события должны быть в будущем.');
+                return;
+            }
+            stopTicker();
+            const dateText = `${String(wall.day).padStart(2, '0')}.${String(wall.month).padStart(2, '0')}.${wall.year}`;
+            const timeText = `${String(wall.hour).padStart(2, '0')}:${String(wall.minute).padStart(2, '0')}`;
+            const title = titleValue.trim().slice(0, 100);
+            dateInput.value = dateText;
+            timeInput.value = timeText;
+            zoneInput.value = zoneValue;
+            eventInput.value = title;
+            eventName.textContent = title;
+            eventName.hidden = !title;
+            targetTime = timestamp;
+            targetLabel.textContent = `До ${dateText}, ${timeText} (${zoneValue})`;
+            error.textContent = '';
+            if (updateUrl) {
+              const url = new URL(location.href);
+              url.searchParams.set('date', dateText);
+              url.searchParams.set('time', timeText);
+              url.searchParams.set('tz', zoneValue);
+              if (title) url.searchParams.set('event', title);
+              else url.searchParams.delete('event');
+              history.replaceState(null, '', url);
+            }
+            tick();
+            if (targetTime > Date.now()) intervalId = setInterval(tick, 200);
+            setEditMode(false);
+        }
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            start(dateInput.value, timeInput.value, eventInput.value, zoneInput.value, true);
+        });
+
+        function loadUrl() {
+            const params = new URL(location.href).searchParams;
+            const date = params.get('date');
+            const time = params.get('time') ?? '00:00';
+            // Older links had no tz and interpreted dates using the visitor's local zone.
+            const zone = params.get('tz') ?? localZone;
+            const title = params.get('event') ?? '';
+            if (date !== null) {
+              dateInput.value = date;
+              timeInput.value = time;
+              eventInput.value = title.slice(0, 100);
+              if (zones.includes(zone)) zoneInput.value = zone;
+              start(date, time, title, zone, false);
+            } else {
+              dateInput.value = '';
+              timeInput.value = '00:00';
+              eventInput.value = '';
+              zoneInput.value = zones.includes(localZone) ? localZone : 'UTC';
+              reset('');
+            }
+        }
+
+        window.addEventListener('popstate', loadUrl);
+        loadUrl();
+    })();
+    </script>
+    </body>
+</html>
